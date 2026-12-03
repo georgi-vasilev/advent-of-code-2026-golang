@@ -15,51 +15,33 @@ type Item struct {
 	Count  int
 }
 
-type MinHeap []Item
-
-func (h MinHeap) Len() int {
-	return len(h)
+type Heap struct {
+	items []Item
+	less  func(a, b Item) bool
 }
 
-func (h MinHeap) Less(i, j int) bool {
-	return h[i].Count < h[j].Count
+func (h Heap) Len() int {
+	return len(h.items)
 }
 
-func (h MinHeap) Swap(i, j int) {
-	h[i], h[j] = h[j], h[i]
+func (h Heap) Less(i, j int) bool {
+	return h.less(h.items[i], h.items[j])
 }
 
-func (h *MinHeap) Push(x any) {
-	*h = append(*h, x.(Item))
+func (h Heap) Swap(i, j int) {
+	h.items[i], h.items[j] = h.items[j], h.items[i]
 }
 
-func (h *MinHeap) Pop() any {
-	old := *h
+func (h *Heap) Push(x any) {
+	h.items = append(h.items, x.(Item))
+}
+
+func (h *Heap) Pop() any {
+	old := h.items
 	n := len(old)
 	item := old[n-1]
-	*h = old[:n-1]
+	h.items = old[:n-1]
 	return item
-}
-
-func topThree(frequencies map[int]int) int {
-	h := &MinHeap{}
-	heap.Init(h)
-	for number, count := range frequencies {
-		heap.Push(h, Item{Number: number, Count: count})
-
-		if h.Len() > 3 {
-			heap.Pop(h)
-		}
-	}
-
-	result := 1
-
-	for h.Len() > 0 {
-		item := heap.Pop(h).(Item)
-		result *= item.Number
-	}
-
-	return result
 }
 
 func frequencies(numbers []int) map[int]int {
@@ -68,6 +50,23 @@ func frequencies(numbers []int) map[int]int {
 		result[number]++
 	}
 
+	return result
+}
+
+func productOfK(frequencies map[int]int, k int, less func(a, b Item) bool) int {
+	h := &Heap{less: less}
+	for number, count := range frequencies {
+		heap.Push(h, Item{Number: number, Count: count})
+		if h.Len() > k {
+			heap.Pop(h)
+		}
+	}
+
+	result := 1
+	for h.Len() > 0 {
+		item := heap.Pop(h).(Item)
+		result *= item.Number
+	}
 	return result
 }
 
@@ -92,8 +91,14 @@ func main() {
 	}
 
 	freqs := frequencies(numbers)
-	result := topThree(freqs)
+	part1 := productOfK(freqs, 3, func(a, b Item) bool {
+		return a.Count < b.Count // min heap: evicts least frequent, keeps top 3
+	})
+	part2 := productOfK(freqs, 3, func(a, b Item) bool {
+		return a.Count > b.Count // max heap: evicts most frequent, keeps bottom 3
+	})
 
-	fmt.Println(result)
+	fmt.Println("Part 1:", part1)
+	fmt.Println("Part 2:", part2)
 
 }
